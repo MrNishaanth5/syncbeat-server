@@ -135,8 +135,15 @@ app.post('/api/rooms/:code/upload', upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
   const relativeUrl = `/files/${code}/${req.file.filename}`;
+
+  // Build an absolute URL for clients. Prefer an explicit BASE_URL env var if provided
+  // (useful behind proxies); otherwise derive from request proto/host.
+  const fullUrl = (process.env.BASE_URL && process.env.BASE_URL.length > 0)
+    ? `${process.env.BASE_URL}${relativeUrl}`
+    : `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}${relativeUrl}`;
+
   console.log(`[upload] ${code}: ${req.file.originalname} -> ${relativeUrl} (${(req.file.size / 1024 / 1024).toFixed(2)}MB)`);
-  res.json({ url: relativeUrl });
+  res.json({ url: fullUrl });
 });
 
 // ---- WebSocket handling ----
